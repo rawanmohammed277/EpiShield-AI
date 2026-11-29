@@ -1,6 +1,6 @@
 === Data Preparation ===
-Input file: C:\Users\New Star Computer 25\EpiShield-AI\Src\Processed Data\regional_clean.csv
-Output directory: C:\Users\New Star Computer 25\EpiShield-AI\Src\Feature Engineering\outputs
+Input file: E:\Ahmed Hamada\DEPI\EpiShield_AI\EpiShield-AI\Src\Processed Data\regional_clean.csv
+Output directory: E:\Ahmed Hamada\DEPI\EpiShield_AI\EpiShield-AI\Src\Feature Engineering\outputs
 Rows after removing invalid identifiers/target: 37401
 Rows removed for missing essential values: 0
 Number of regions: 21

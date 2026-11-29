@@ -1,7 +1,7 @@
 {
   "horizon": "1 day ahead",
   "target": "target_next_day_new_cases",
-  "selected_model_by_validation_MAE": "XGBoost_log1p",
+  "selected_model_by_validation_MAE": "RandomForest_log1p",
   "predictor_count": 41,
   "predictors": [
     "day",
@@ -52,32 +52,18 @@
   "future_forecast_status": "Generated next-day forecasts for all available regions.",
   "validation_metrics": [
     {
-      "Model": "XGBoost_log1p",
-      "MAE": 34.055440525853044,
-      "RMSE": 115.60017451474253,
-      "MAPE_percent": 53.82699951976281,
-      "sMAPE_percent": 51.64297167969204
-    },
-    {
       "Model": "RandomForest_log1p",
-      "MAE": 35.99276231788787,
-      "RMSE": 127.29252416651667,
-      "MAPE_percent": 48.564445348474216,
-      "sMAPE_percent": 52.528945849533784
+      "MAE": 36.015156348258536,
+      "RMSE": 127.4189102329514,
+      "MAPE_percent": 48.604098247151676,
+      "sMAPE_percent": 52.51520307178391
     },
     {
       "Model": "RandomForest_raw",
-      "MAE": 39.51816306457763,
-      "RMSE": 133.37874871588568,
-      "MAPE_percent": 69.03312920035725,
-      "sMAPE_percent": 54.106152581233836
-    },
-    {
-      "Model": "XGBoost_raw",
-      "MAE": 40.95412449910001,
-      "RMSE": 128.5322842082148,
-      "MAPE_percent": 123.22888825634992,
-      "sMAPE_percent": 68.19761511790425
+      "MAE": 39.49143680280805,
+      "RMSE": 133.40082538789667,
+      "MAPE_percent": 68.8831732481742,
+      "sMAPE_percent": 54.0723485978948
     },
     {
       "Model": "SeasonalNaive",
@@ -97,24 +83,17 @@
   "test_metrics": [
     {
       "Model": "RandomForest_raw",
-      "MAE": 10.511864502144416,
-      "RMSE": 23.9177752958025,
-      "MAPE_percent": 68.60843490270064,
-      "sMAPE_percent": 66.93304897707915
+      "MAE": 10.502701745186732,
+      "RMSE": 23.91054655552472,
+      "MAPE_percent": 68.6829602884685,
+      "sMAPE_percent": 66.96330317025551
     },
     {
       "Model": "RandomForest_log1p",
-      "MAE": 10.672018345818394,
-      "RMSE": 26.0011492068382,
-      "MAPE_percent": 50.099097776711645,
-      "sMAPE_percent": 68.18971608232263
-    },
-    {
-      "Model": "XGBoost_log1p",
-      "MAE": 12.32671739227628,
-      "RMSE": 30.324412521267313,
-      "MAPE_percent": 52.2546359099629,
-      "sMAPE_percent": 69.60827049294586
+      "MAE": 10.652307168759874,
+      "RMSE": 25.990462667221486,
+      "MAPE_percent": 50.06579759953976,
+      "sMAPE_percent": 68.20112235210566
     },
     {
       "Model": "SeasonalNaive",
@@ -122,13 +101,6 @@
       "RMSE": 33.047395357852224,
       "MAPE_percent": 63.101162125632335,
       "sMAPE_percent": 67.50527333436312
-    },
-    {
-      "Model": "XGBoost_raw",
-      "MAE": 14.15184116546844,
-      "RMSE": 27.322060433477475,
-      "MAPE_percent": 168.98810945505272,
-      "sMAPE_percent": 84.29631641483553
     },
     {
       "Model": "Naive",

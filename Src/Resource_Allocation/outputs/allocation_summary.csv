@@ -1,0 +1,6 @@
+﻿resource,available_simulated_quantity,allocated_quantity,allocation_check
+general_beds,500,500,PASS
+icu_beds,50,50,PASS
+ventilators,30,30,PASS
+medical_teams,100,100,PASS
+medical_supply_kits,10000,10000,PASS
