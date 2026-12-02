@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "language": "en",
+  "description": "Curated, internal EpiShield project references for the RAG assistant. Paths are relative to the repository root.",
+  "sources": [
+    {
+      "id": "epishield-internal-reference",
+      "title": "EpiShield AI Internal Reference",
+      "path": "Src/RAG/knowledge_base/epishield_internal_reference.md",
+      "publisher": "EpiShield AI project",
+      "source_type": "curated_project_documentation",
+      "language": "en",
+      "topics": ["project overview", "data quality", "forecasting", "risk assessment", "resource allocation", "limitations"],
+      "index": true,
+      "notes": "Synthesized from the repository sources below; factual claims should retain the cited source provenance."
+    },
+    {
+      "id": "project-readme",
+      "title": "EpiShield AI Project Overview and Run Instructions",
+      "path": "README.md",
+      "publisher": "EpiShield AI project",
+      "source_type": "project_documentation",
+      "language": "en",
+      "topics": ["project purpose", "backend", "frontend"],
+      "index": true
+    },
+    {
+      "id": "data-cleaning-report",
+      "title": "EpiShield Data Cleaning Report",
+      "path": "Src/Data Engineering/Data_Cleaning/cleaning_report.md",
+      "publisher": "EpiShield AI project",
+      "source_type": "project_report",
+      "language": "ar",
+      "topics": ["data cleaning", "data coverage", "data quality", "known caveats"],
+      "index": true
+    },
+    {
+      "id": "eda-summary",
+      "title": "EpiShield Exploratory Data Analysis Summary",
+      "path": "Src/Data Engineering/outputs/eda/eda_summary_report.txt",
+      "publisher": "EpiShield AI project",
+      "source_type": "project_report",
+      "language": "en",
+      "topics": ["data coverage", "exploratory analysis", "data quality"],
+      "index": true,
+      "data_as_of": "2025-01-08"
+    },
+    {
+      "id": "feature-validation-report",
+      "title": "Feature Engineering Validation Report",
+      "path": "Src/Feature Engineering/outputs/feature_validation_report.txt",
+      "publisher": "EpiShield AI project",
+      "source_type": "project_report",
+      "language": "en",
+      "topics": ["feature engineering", "forecast target", "validation", "data leakage"],
+      "index": true,
+      "data_as_of": "2025-01-08"
+    },
+    {
+      "id": "feature-dictionary",
+      "title": "Engineered Feature Descriptions",
+      "path": "Src/Feature Engineering/outputs/feature_description.csv",
+      "publisher": "EpiShield AI project",
+      "source_type": "project_data_dictionary",
+      "language": "en",
+      "topics": ["features", "forecasting", "data dictionary"],
+      "index": true
+    },
+    {
+      "id": "forecast-evaluation",
+      "title": "Forecasting Evaluation Report",
+      "path": "Src/Forecasting/outputs/forecasting_report.txt",
+      "publisher": "EpiShield AI project",
+      "source_type": "project_report",
+      "language": "en",
+      "topics": ["forecasting", "model evaluation", "forecast limitations"],
+      "index": true,
+      "data_as_of": "2025-01-08"
+    },
+    {
+      "id": "resource-allocation-method",
+      "title": "Resource Allocation Method and Limitations",
+      "path": "Src/Resource_Allocation/README.md",
+      "publisher": "EpiShield AI project",
+      "source_type": "project_documentation",
+      "language": "en",
+      "topics": ["resource allocation", "simulated resources", "limitations"],
+      "index": true,
+      "data_as_of": "2025-01-08"
+    },
+    {
+      "id": "risk-assessment-implementation",
+      "title": "Risk Assessment Implementation",
+      "path": "Src/Risk_Audit/risk_analysis.py",
+      "publisher": "EpiShield AI project",
+      "source_type": "source_code_reference",
+      "language": "en",
+      "topics": ["risk score", "indicators", "weights", "classification"],
+      "index": false,
+      "notes": "Use implementation to audit the curated explanation; avoid directly embedding code as user-facing knowledge."
+    },
+    {
+      "id": "forecast-output",
+      "title": "Next-Day Forecast by Region",
+      "path": "Src/Forecasting/outputs/next_day_forecast_by_region.csv",
+      "publisher": "EpiShield AI project",
+      "source_type": "generated_project_data",
+      "language": "en",
+      "topics": ["regional forecasts"],
+      "index": false,
+      "data_as_of": "2025-01-08",
+      "notes": "Dated structured results should be queried as data, not embedded as static document chunks."
+    },
+    {
+      "id": "risk-score-output",
+      "title": "Regional Risk Scores",
+      "path": "Src/Risk_Audit/outputs/regional_risk_scores.csv",
+      "publisher": "EpiShield AI project",
+      "source_type": "generated_project_data",
+      "language": "en",
+      "topics": ["regional risk scores"],
+      "index": false,
+      "data_as_of": "2025-01-01",
+      "notes": "Dated structured results should be queried as data, not embedded as static document chunks."
+    },
+    {
+      "id": "risk-contributions-output",
+      "title": "Regional Risk Indicator Contributions",
+      "path": "Src/Risk_Audit/outputs/risk_indicator_contributions.csv",
+      "publisher": "EpiShield AI project",
+      "source_type": "generated_project_data",
+      "language": "en",
+      "topics": ["regional risk indicators", "risk score explanation"],
+      "index": false,
+      "data_as_of": "2025-01-01",
+      "notes": "Queried as dated regional data when a region is named in a question."
+    },
+    {
+      "id": "regional-status-output",
+      "title": "Latest Regional Epidemiological Status",
+      "path": "Src/Risk_Audit/outputs/latest_regional_status.csv",
+      "publisher": "EpiShield AI project",
+      "source_type": "generated_project_data",
+      "language": "en",
+      "topics": ["regional cases", "regional growth", "hospitalization", "ICU"],
+      "index": false,
+      "data_as_of": "2025-01-01",
+      "notes": "Queried as dated regional data when a region is named in a question."
+    },
+    {
+      "id": "allocation-output",
+      "title": "Simulated Regional Resource Allocation",
+      "path": "Src/Resource_Allocation/outputs/resource_allocation_by_region.csv",
+      "publisher": "EpiShield AI project",
+      "source_type": "generated_project_data",
+      "language": "en",
+      "topics": ["regional resource allocation", "simulation"],
+      "index": false,
+      "data_as_of": "2025-01-08",
+      "notes": "Queried as dated regional data when a region is named in a question."
+    }
+  ]
+}

@@ -16,3 +16,21 @@ Open `http://127.0.0.1:8000/ui/` to use the interface. It shows the latest run s
 The interface can also be hosted separately. Add `?api=http://127.0.0.1:8000` to its URL and set `FRONTEND_ORIGINS` in the backend environment to the frontend's origin so the browser's cross-origin request is allowed.
 
 The current backend permits one successful pipeline run per database. Use a fresh empty test database before running the pipeline again.
+
+## Local RAG assistant backend
+
+The assistant backend uses Ollama locally; it does not require a cloud API key. Install Ollama, then download the chat and multilingual embedding models:
+
+    ollama pull qwen3:8b
+    ollama pull embeddinggemma-2:270m
+
+Merge the local RAG settings from .env.example into the existing project .env if you need to customize them; preserve the database settings already there. Keep .env private. Start Ollama, then start the FastAPI backend as described above.
+
+The UI can check GET /assistant/status, build or refresh the index with POST /assistant/index, and submit questions to POST /assistant using this JSON body:
+
+    {
+      "question": "Why is resource allocation described as a simulation?",
+      "history": []
+    }
+
+The assistant returns an English answer and a sources array containing repository paths, titles, and any source data date. The initial corpus is configured in Src/RAG/knowledge_base/sources.json; structured forecast and risk output files are deliberately excluded from the text index because their dated values should be queried as data. The local vector index is stored under Src/RAG/storage/ and is excluded from Git.

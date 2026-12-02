@@ -8,13 +8,20 @@ import os
 from pathlib import Path
 import sys
 from threading import Lock
-from typing import Any
+from typing import Any, Literal
 from uuid import uuid4
 
 from dotenv import load_dotenv
 from fastapi import BackgroundTasks, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
 from fastapi.staticfiles import StaticFiles
+from Src.RAG.service import (
+    RAGServiceError,
+    answer_question,
+    get_status as get_rag_status,
+    index_documents,
+)
 
 
 SRC_DIR = Path(__file__).resolve().parents[1]
@@ -63,6 +70,16 @@ _latest_run: dict[str, Any] = {
     "total_rows_loaded": None,
     "error": None,
 }
+
+
+class AssistantMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=4000)
+
+
+class AssistantRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=4000)
+    history: list[AssistantMessage] = Field(default_factory=list, max_length=8)
 
 
 def _utc_now() -> str:
@@ -178,6 +195,30 @@ def start_pipeline(background_tasks: BackgroundTasks) -> dict[str, Any]:
 @app.get("/pipeline/status", tags=["pipeline"])
 def pipeline_status() -> dict[str, Any]:
     return _state_snapshot()
+
+
+@app.get("/assistant/status", tags=["assistant"])
+def assistant_status() -> dict[str, Any]:
+    return get_rag_status()
+
+
+@app.post("/assistant/index", tags=["assistant"])
+def index_assistant_sources() -> dict[str, Any]:
+    try:
+        return index_documents()
+    except RAGServiceError as error:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(error)) from error
+
+
+@app.post("/assistant", tags=["assistant"])
+def ask_assistant(request: AssistantRequest) -> dict[str, Any]:
+    try:
+        return answer_question(
+            request.question,
+            [message.model_dump() for message in request.history],
+        )
+    except RAGServiceError as error:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(error)) from error
 
 
 if FRONTEND_DIR.is_dir():
