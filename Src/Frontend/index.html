@@ -11,28 +11,30 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="./styles.css" />
     <link rel="stylesheet" href="./pages.css" />
+    <link rel="stylesheet" href="./sidebar.css?v=8" />
     <script src="./app.js" defer></script>
   </head>
   <body>
     <div class="app-shell">
       <aside class="sidebar">
-        <a class="brand" href="./" aria-label="EpiShield AI home">
+        <a class="brand" href="./index.html" aria-label="EpiShield AI home">
           <span class="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 32 32" fill="none"><path d="M16 3.5 26 7v7.8c0 6.2-4 11.8-10 13.7-6-1.9-10-7.5-10-13.7V7l10-3.5Z" stroke="currentColor" stroke-width="2"/><path d="M16 10v11M10.5 15.5h11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           </span>
           <span class="brand-copy"><strong>EpiShield</strong><small>AI HEALTH INTELLIGENCE</small></span>
         </a>
 
-        <div class="nav-label">WORKSPACE</div>
-        <nav aria-label="Main navigation">
-          <a class="nav-item" href="./overview.html">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/></svg>
-            Overview
-          </a>
-          <a class="nav-item active" href="./" aria-current="page">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 6h5v5H5zM14 13h5v5h-5zM10 8.5h2.5a2 2 0 0 1 2 2V13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 11v2a2 2 0 0 0 2 2h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            Data pipeline
-          </a>
+                        <nav aria-label="Workspace navigation">
+          <div class="nav-label">WORKSPACE</div>
+          <a class="nav-item project-overview" href="./overview.html"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><path d="M12 10.5v5m0-8h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Overview</span></a>
+          <a class="nav-item dashboard-link" href="./dashboard.html#overview" data-route="overview"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/></svg><span>Dashboard</span></a>
+          <div class="nav-label">ANALYTICS</div>
+          <a class="nav-item" href="./dashboard.html#forecasting" data-route="forecasting"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 18V6m0 12h16M7 15l4-4 3 2 5-6m-3 0h3v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Forecasting</span></a>
+          <a class="nav-item" href="./dashboard.html#risk" data-route="risk"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s7-4.2 7-10V5l-7-2-7 2v6c0 5.8 7 10 7 10Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 8v4m0 3h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Risk Assessment</span></a>
+          <a class="nav-item" href="./dashboard.html#allocation" data-route="allocation"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 19h16M6 16V9m6 7V5m6 11v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Resource Allocation</span></a>
+          <a class="nav-item" href="./dashboard.html#assistant" data-route="assistant"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/></svg><span>AI Assistant</span><span class="nav-badge">AI</span></a>
+          <div class="nav-label nav-label-secondary">DATA OPERATIONS</div>
+          <a class="nav-item pipeline-link active" aria-current="page" href="./index.html"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 6h5v5H5zM14 13h5v5h-5zM10 8.5h2.5a2 2 0 0 1 2 2V13M7.5 11v2a2 2 0 0 0 2 2h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Data pipeline</span></a>
         </nav>
 
         <div class="sidebar-bottom">

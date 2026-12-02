@@ -1,0 +1,51 @@
+/* Shared workspace navigation */
+.sidebar{width:252px;background:linear-gradient(180deg,#142f3b 0%,#102833 100%);border-right:1px solid #24414b;padding:27px 15px 16px;color:#e7f0ef;box-shadow:8px 0 26px rgba(18,43,53,.06)}
+.brand{color:#f4f8f7;padding:0 8px 34px;gap:12px}
+.brand-mark{width:38px;height:38px;border-radius:11px;background:linear-gradient(145deg,#2ea68f,#187c78);color:#eafff7;box-shadow:0 5px 15px rgba(22,143,132,.25)}
+.brand-mark svg{width:23px;height:23px}
+.brand-copy strong{color:#f4f8f7;font-size:16px;letter-spacing:-.45px}
+.brand-copy small{color:#91aaa9;font-size:8px;letter-spacing:1.3px}
+.nav-label{padding:0 12px 10px;color:#789196;font-size:8px;letter-spacing:1.25px}
+.sidebar nav{display:grid;gap:5px}
+.nav-item{position:relative;height:43px;padding:0 11px;gap:12px;border:1px solid transparent;border-radius:8px;color:#a9bdbe;font-size:11px;font-weight:500;transition:background .18s ease,color .18s ease,border-color .18s ease,transform .18s ease}
+.nav-item svg{width:17px;height:17px;flex:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s ease,color .18s ease}
+.nav-item:hover{background:#ffffff0c;border-color:#ffffff10;color:#f1faf7;transform:translateX(2px)}
+.nav-item:hover svg{transform:scale(1.08);color:#83dfc0}
+.nav-item.active{color:#effff9;background:linear-gradient(100deg,#1b695f 0%,#20564f 100%);border-color:#45978645;box-shadow:inset 0 1px #ffffff12,0 5px 12px #061c2340;font-weight:600}
+.nav-item.active::before{content:"";position:absolute;left:-1px;top:9px;bottom:9px;width:3px;border-radius:0 4px 4px 0;background:#65dcaf;box-shadow:0 0 10px #65dcaf70}
+.nav-item.active svg{color:#75e2bc}
+.nav-item:focus-visible{outline:2px solid #76dfbd;outline-offset:2px}
+.nav-label-secondary{margin-top:10px;padding-top:8px;border-top:1px solid #ffffff12}
+.pipeline-link{margin-top:0;border:1px solid transparent;border-radius:8px;padding-top:0;color:#9fb5b6}
+.pipeline-link:hover{border-color:#ffffff10}
+.nav-arrow{margin-left:auto;color:#708b8d;font-size:13px;transition:transform .18s ease,color .18s ease}
+.pipeline-link:hover .nav-arrow{transform:translate(2px,-2px);color:#83dfc0}
+.nav-badge{margin-left:auto;padding:3px 6px;border:1px solid #65d8b147;border-radius:5px;color:#83dfc0;font-size:7px;line-height:1;font-weight:700;letter-spacing:.6px}
+.sidebar-bottom{display:grid;gap:14px}
+.system-card{position:relative;border-color:#ffffff15;background:#ffffff08;border-radius:9px;padding:11px 10px}
+.system-card strong,.profile strong{color:#e3eeee;font-size:10px}
+.system-card small,.profile small{color:#91a7a9;font-size:9px}
+.system-chevron{margin-left:auto;color:#728d90;font-size:14px}
+.system-dot.online{box-shadow:0 0 0 4px #2bb18c20}
+.system-dot.offline{box-shadow:0 0 0 4px #d26b6b20}
+.profile{border-color:#ffffff13;padding:13px 3px 2px}
+.avatar,.top-avatar{background:#24564f;color:#9ce8ca}
+.profile-menu{color:#7d9698}
+@media(max-width:1050px){.sidebar{width:215px;padding-left:13px;padding-right:13px}}
+@media(max-width:760px){
+  .sidebar{position:sticky;top:0;z-index:10;width:100%;height:auto;padding:10px 14px 9px;background:#142f3b;border-right:0;border-bottom:1px solid #29444e;box-shadow:0 5px 18px #102a351c}
+  .brand{padding:0;gap:9px}.brand-mark{width:33px;height:33px;border-radius:9px}.brand-copy strong{font-size:14px}.brand-copy small{font-size:7px}
+  .nav-label{display:none}
+  .sidebar nav{display:flex;gap:5px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#45666b transparent;margin-top:9px;padding:0 0 3px}
+  .nav-item{height:35px;min-width:max-content;padding:0 9px;gap:7px;font-size:9px}
+  .nav-item svg{width:14px;height:14px}
+  .nav-item.active::before{left:8px;right:8px;top:auto;bottom:-3px;width:auto;height:2px;border-radius:2px}
+  .pipeline-link{margin:0;padding-top:0;border-left:1px solid #ffffff20;border-radius:0 7px 7px 0}
+  .sidebar-bottom{display:none}
+  .main-content{margin:0}
+}
+@media(min-width:761px){
+  .sidebar{overflow-y:hidden}
+  .sidebar nav{row-gap:6px}
+  .sidebar .nav-item{height:35px}
+}

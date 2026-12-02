@@ -1,0 +1,3 @@
+.overview-kpis{grid-template-columns:repeat(2,minmax(0,1fr));max-width:610px}
+.overview-trend{min-height:290px}
+@media(max-width:430px){.overview-kpis{grid-template-columns:1fr}}

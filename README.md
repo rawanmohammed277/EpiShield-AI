@@ -13,6 +13,10 @@ uvicorn Src.Backend.app:app --reload
 
 Open `http://127.0.0.1:8000/ui/` to use the interface. It shows the latest run status, total rows read and loaded, row counts by source file and database table, the last execution time, and any failure message. While a run is active, the page checks `/pipeline/status` every two seconds. The backend API documentation is at `http://127.0.0.1:8000/docs`.
 
+## Phase 2 dashboard
+
+Open `http://127.0.0.1:8000/ui/dashboard.html` for the dashboard workspace. It includes an overview, regional forecasting, risk assessment with regional reference points, simulated resource allocation, and the local RAG assistant. The dashboard reads `/forecast`, `/risk`, `/allocation`, `/allocation/summary`, `/trends`, `/regions`, and `/assistant` from the same FastAPI backend. Trend history and regional locations are read from the processed project CSVs. The map uses region centroid dots and does not show administrative boundaries. Forecast, risk, and allocation values are generated project artifacts; their dates are shown in the UI, and allocation quantities are explicitly marked as simulated.
+
 The interface can also be hosted separately. Add `?api=http://127.0.0.1:8000` to its URL and set `FRONTEND_ORIGINS` in the backend environment to the frontend's origin so the browser's cross-origin request is allowed.
 
 The current backend permits one successful pipeline run per database. Use a fresh empty test database before running the pipeline again.

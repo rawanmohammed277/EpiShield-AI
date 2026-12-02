@@ -16,6 +16,9 @@ RESULT_FILES = {
     "risk_contributions": PROJECT_DIR / "Src" / "Risk_Audit" / "outputs" / "risk_indicator_contributions.csv",
     "regional_status": PROJECT_DIR / "Src" / "Risk_Audit" / "outputs" / "latest_regional_status.csv",
     "allocation": PROJECT_DIR / "Src" / "Resource_Allocation" / "outputs" / "resource_allocation_by_region.csv",
+    "allocation_summary": PROJECT_DIR / "Src" / "Resource_Allocation" / "outputs" / "allocation_summary.csv",
+    "trends": PROJECT_DIR / "Src" / "Processed Data" / "model_regional_daily.csv",
+    "regions": PROJECT_DIR / "Src" / "Processed Data" / "region_dim.csv",
 }
 
 
@@ -32,6 +35,10 @@ _TEXT_FIELDS = {
     "Selected_Model",
     "risk_level",
     "priority_level",
+    "target_date",
+    "sigla_regione",
+    "codice_nuts_1",
+    "codice_nuts_2",
 }
 
 
@@ -134,3 +141,25 @@ def get_risk(region: str | None = None) -> dict[str, Any]:
 
 def get_allocation(region: str | None = None) -> dict[str, Any]:
     return _response("allocation", _read_csv("allocation"), region)
+
+
+def get_allocation_summary(region: str | None = None) -> dict[str, Any]:
+    rows = _read_csv("allocation_summary")
+    return {"status": "success", "count": len(rows), "data": rows}
+
+
+def get_trends(region: str | None = None) -> dict[str, Any]:
+    rows = _filter_region(_read_csv("trends"), region)
+    if region and not rows:
+        raise KeyError(region)
+    all_dates = sorted({row.get("date") for row in rows if row.get("date")})
+    keep_dates = set(all_dates[-60:])
+    latest = [row for row in rows if row.get("date") in keep_dates]
+    latest.sort(key=lambda row: (row.get("date") or "", row.get("denominazione_regione") or ""))
+    return {"status": "success", "data_as_of": _date_as_of(latest, "date"), "count": len(latest), "data": latest}
+
+
+def get_regions(region: str | None = None) -> dict[str, Any]:
+    rows = _read_csv("regions")
+    fields = ("codice_regione", "denominazione_regione", "sigla_regione", "latitudine_regione", "longitudine_regione")
+    return {"status": "success", "count": len(rows), "data": [{key: row.get(key) for key in fields} for row in rows]}

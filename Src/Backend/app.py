@@ -25,8 +25,11 @@ from Src.RAG.service import (
 from Src.Backend.model_results import (
     ModelResultsError,
     get_allocation as read_allocation_results,
+    get_allocation_summary as read_allocation_summary,
     get_forecast as read_forecast_results,
     get_risk as read_risk_results,
+    get_trends as read_trend_results,
+    get_regions as read_region_results,
 )
 
 
@@ -243,6 +246,24 @@ def allocation_results(
 ) -> dict[str, Any]:
     """Return simulated resource allocations, optionally for one region."""
     return _model_results_response(read_allocation_results, region)
+
+
+@app.get("/allocation/summary", tags=["model results"])
+def allocation_summary() -> dict[str, Any]:
+    """Return simulated resource totals and allocation checks."""
+    return _model_results_response(read_allocation_summary, None)
+
+
+@app.get("/trends", tags=["model results"])
+def trend_results(region: str | None = Query(default=None, min_length=1, max_length=100)) -> dict[str, Any]:
+    """Return the latest 60 daily regional case observations."""
+    return _model_results_response(read_trend_results, region)
+
+
+@app.get("/regions", tags=["model results"])
+def regional_locations() -> dict[str, Any]:
+    """Return regional names and reference-point coordinates for the dashboard map."""
+    return _model_results_response(read_region_results, None)
 
 
 @app.get("/assistant/status", tags=["assistant"])
