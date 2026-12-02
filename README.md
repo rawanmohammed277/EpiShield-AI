@@ -34,3 +34,13 @@ The UI can check GET /assistant/status, build or refresh the index with POST /as
     }
 
 The assistant returns an English answer and a sources array containing repository paths, titles, and any source data date. The initial corpus is configured in Src/RAG/knowledge_base/sources.json; structured forecast and risk output files are deliberately excluded from the text index because their dated values should be queried as data. The local vector index is stored under Src/RAG/storage/ and is excluded from Git.
+
+## Model result APIs
+
+The existing FastAPI backend exposes generated model outputs for the frontend:
+
+- `GET /forecast` returns next-day forecasts. Add `?region=Toscana` to filter by region.
+- `GET /risk` returns each regional risk score together with its indicator contributions and latest regional status. It accepts the same optional region filter.
+- `GET /allocation` returns the simulated resource allocation and accepts the same optional region filter.
+
+Each response includes `data_as_of`, `count`, and `data`. These endpoints serve the generated CSV artifacts under `Src/Forecasting/outputs`, `Src/Risk_Audit/outputs`, and `Src/Resource_Allocation/outputs`; regenerate those outputs with the project model workflows to refresh them. The current committed artifacts are dated January 2025, and allocation quantities are simulations. The existing `/pipeline/run` endpoint handles the Phase 1 data-loading pipeline; it does not automatically retrain or rerun the forecast, risk, or allocation workflows.

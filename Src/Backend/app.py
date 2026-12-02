@@ -12,7 +12,7 @@ from typing import Any, Literal
 from uuid import uuid4
 
 from dotenv import load_dotenv
-from fastapi import BackgroundTasks, FastAPI, HTTPException, status
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from fastapi.staticfiles import StaticFiles
@@ -21,6 +21,12 @@ from Src.RAG.service import (
     answer_question,
     get_status as get_rag_status,
     index_documents,
+)
+from Src.Backend.model_results import (
+    ModelResultsError,
+    get_allocation as read_allocation_results,
+    get_forecast as read_forecast_results,
+    get_risk as read_risk_results,
 )
 
 
@@ -48,7 +54,10 @@ def _configured_origins() -> list[str]:
 app = FastAPI(
     title="EpiShield AI Backend",
     version="1.0.0",
-    description="Starts the epidemic-data ETL pipeline and reports its status.",
+    description=(
+        "Runs the epidemic-data pipeline, serves generated forecast, risk and "
+        "allocation results, and provides a source-cited RAG assistant."
+    ),
 )
 app.add_middleware(
     CORSMiddleware,
@@ -195,6 +204,45 @@ def start_pipeline(background_tasks: BackgroundTasks) -> dict[str, Any]:
 @app.get("/pipeline/status", tags=["pipeline"])
 def pipeline_status() -> dict[str, Any]:
     return _state_snapshot()
+
+
+def _model_results_response(reader, region: str | None) -> dict[str, Any]:
+    try:
+        return reader(region)
+    except ModelResultsError as error:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(error),
+        ) from error
+    except KeyError as error:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"No model result was found for region: {error.args[0]}",
+        ) from error
+
+
+@app.get("/forecast", tags=["model results"])
+def forecast_results(
+    region: str | None = Query(default=None, min_length=1, max_length=100),
+) -> dict[str, Any]:
+    """Return generated next-day case forecasts, optionally for one region."""
+    return _model_results_response(read_forecast_results, region)
+
+
+@app.get("/risk", tags=["model results"])
+def risk_results(
+    region: str | None = Query(default=None, min_length=1, max_length=100),
+) -> dict[str, Any]:
+    """Return risk scores, indicator contributions and epidemiological context."""
+    return _model_results_response(read_risk_results, region)
+
+
+@app.get("/allocation", tags=["model results"])
+def allocation_results(
+    region: str | None = Query(default=None, min_length=1, max_length=100),
+) -> dict[str, Any]:
+    """Return simulated resource allocations, optionally for one region."""
+    return _model_results_response(read_allocation_results, region)
 
 
 @app.get("/assistant/status", tags=["assistant"])
