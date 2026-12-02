@@ -31,6 +31,8 @@
 .profile{border-color:#ffffff13;padding:13px 3px 2px}
 .avatar,.top-avatar{background:#24564f;color:#9ce8ca}
 .profile-menu{color:#7d9698}
+.breadcrumbs a{color:inherit;text-decoration:none;border-bottom:1px solid transparent;transition:color .16s ease,border-color .16s ease}
+.breadcrumbs a:hover,.breadcrumbs a:focus-visible{color:#168f84;border-color:#168f84;outline:none}
 @media(max-width:1050px){.sidebar{width:215px;padding-left:13px;padding-right:13px}}
 @media(max-width:760px){
   .sidebar{position:sticky;top:0;z-index:10;width:100%;height:auto;padding:10px 14px 9px;background:#142f3b;border-right:0;border-bottom:1px solid #29444e;box-shadow:0 5px 18px #102a351c}
