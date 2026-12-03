@@ -1,4 +1,4 @@
-"""Ollama-backed document retrieval and question answering for EpiShield."""
+"""Azure-backed retrieval and question answering for EpiShield."""
 
 from __future__ import annotations
 
@@ -6,10 +6,8 @@ import csv
 import hashlib
 import json
 import os
-import sqlite3
-from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
 
 import requests
 from dotenv import load_dotenv
@@ -21,10 +19,16 @@ KNOWLEDGE_BASE_DIR = RAG_DIR / "knowledge_base"
 MANIFEST_PATH = KNOWLEDGE_BASE_DIR / "sources.json"
 load_dotenv(PROJECT_DIR / ".env")
 
-STORE_PATH = Path(os.getenv("RAG_STORE_PATH", str(RAG_DIR / "storage" / "rag_store.sqlite3")))
-OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
-OLLAMA_CHAT_MODEL = os.getenv("OLLAMA_CHAT_MODEL", "qwen3:8b")
-OLLAMA_EMBEDDING_MODEL = os.getenv("OLLAMA_EMBEDDING_MODEL", "embeddinggemma-2:270m")
+AZURE_OPENAI_ENDPOINT = os.getenv("AZURE_OPENAI_ENDPOINT", "").rstrip("/")
+AZURE_OPENAI_API_KEY = os.getenv("AZURE_OPENAI_API_KEY", "")
+AZURE_CHAT_DEPLOYMENT = os.getenv("AZURE_CHAT_DEPLOYMENT", "gpt-4.1-mini")
+AZURE_EMBEDDING_DEPLOYMENT = os.getenv(
+    "AZURE_EMBEDDING_DEPLOYMENT", "text-embedding-3-small"
+)
+AZURE_SEARCH_ENDPOINT = os.getenv("AZURE_SEARCH_ENDPOINT", "").rstrip("/")
+AZURE_SEARCH_API_KEY = os.getenv("AZURE_SEARCH_API_KEY", "")
+AZURE_SEARCH_INDEX_NAME = os.getenv("AZURE_SEARCH_INDEX_NAME", "epishield-rag")
+AZURE_SEARCH_API_VERSION = os.getenv("AZURE_SEARCH_API_VERSION", "2025-09-01")
 RAG_TOP_K = max(1, min(int(os.getenv("RAG_TOP_K", "5")), 12))
 RAG_CHUNK_SIZE = max(400, min(int(os.getenv("RAG_CHUNK_SIZE", "1600")), 5000))
 RAG_CHUNK_OVERLAP = max(0, min(int(os.getenv("RAG_CHUNK_OVERLAP", "200")), RAG_CHUNK_SIZE // 4))
@@ -35,35 +39,6 @@ SUPPORTED_EXTENSIONS = {".md", ".txt", ".csv"}
 
 class RAGServiceError(RuntimeError):
     """An expected, user-actionable RAG configuration or runtime error."""
-
-
-@contextmanager
-def _store_connection() -> Iterator[sqlite3.Connection]:
-    STORE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(STORE_PATH, timeout=30)
-    connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA journal_mode=WAL")
-    connection.execute(
-        """
-        CREATE TABLE IF NOT EXISTS rag_chunks (
-            chunk_id TEXT PRIMARY KEY,
-            source_id TEXT NOT NULL,
-            title TEXT NOT NULL,
-            source_path TEXT NOT NULL,
-            source_type TEXT NOT NULL,
-            language TEXT NOT NULL,
-            data_as_of TEXT,
-            chunk_text TEXT NOT NULL,
-            embedding_json TEXT NOT NULL
-        )
-        """
-    )
-    connection.execute("CREATE INDEX IF NOT EXISTS idx_rag_chunks_source ON rag_chunks(source_id)")
-    try:
-        yield connection
-        connection.commit()
-    finally:
-        connection.close()
 
 
 def _load_manifest() -> dict[str, Any]:
@@ -131,135 +106,305 @@ def _split_text(text: str) -> list[str]:
     return chunks
 
 
-def _ollama_post(route: str, payload: dict[str, Any]) -> dict[str, Any]:
+def _azure_openai_post(route: str, payload: dict[str, Any]) -> dict[str, Any]:
+    if not AZURE_OPENAI_ENDPOINT or not AZURE_OPENAI_API_KEY:
+        raise RAGServiceError(
+            "Azure OpenAI is selected but AZURE_OPENAI_ENDPOINT or AZURE_OPENAI_API_KEY is missing."
+        )
+    base = AZURE_OPENAI_ENDPOINT
+    if not base.endswith("/openai/v1"):
+        base = f"{base}/openai/v1"
     try:
-        response = requests.post(f"{OLLAMA_BASE_URL}{route}", json=payload, timeout=REQUEST_TIMEOUT)
+        response = requests.post(
+            f"{base}/{route.lstrip('/')}",
+            headers={"api-key": AZURE_OPENAI_API_KEY, "Content-Type": "application/json"},
+            json=payload,
+            timeout=REQUEST_TIMEOUT,
+        )
         response.raise_for_status()
         return response.json()
     except requests.ConnectionError as error:
-        raise RAGServiceError(
-            "Cannot connect to Ollama. Install/start Ollama and make sure it is listening at "
-            f"{OLLAMA_BASE_URL}."
-        ) from error
+        raise RAGServiceError("Cannot connect to the configured Azure OpenAI endpoint.") from error
     except requests.Timeout as error:
-        raise RAGServiceError("Ollama did not respond before the request timed out.") from error
+        raise RAGServiceError("Azure OpenAI did not respond before the request timed out.") from error
     except requests.HTTPError as error:
         detail = error.response.text[:500] if error.response is not None else str(error)
-        raise RAGServiceError(f"Ollama returned an error for {route}: {detail}") from error
+        raise RAGServiceError(f"Azure OpenAI returned an error for {route}: {detail}") from error
     except (ValueError, requests.RequestException) as error:
-        raise RAGServiceError(f"Could not read Ollama response: {error}") from error
+        raise RAGServiceError(f"Could not read Azure OpenAI response: {error}") from error
 
 
-def _embed_batch(texts: list[str]) -> list[list[float]]:
-    result = _ollama_post(
-        "/api/embed",
-        {"model": OLLAMA_EMBEDDING_MODEL, "input": texts, "truncate": True},
+def _azure_search_request(method: str, route: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    if not AZURE_SEARCH_ENDPOINT or not AZURE_SEARCH_API_KEY:
+        raise RAGServiceError(
+            "Azure Search is selected but AZURE_SEARCH_ENDPOINT or AZURE_SEARCH_API_KEY is missing."
+        )
+    url = f"{AZURE_SEARCH_ENDPOINT}/{route.lstrip('/')}"
+    separator = "&" if "?" in url else "?"
+    url = f"{url}{separator}api-version={AZURE_SEARCH_API_VERSION}"
+    try:
+        response = requests.request(
+            method,
+            url,
+            headers={"api-key": AZURE_SEARCH_API_KEY, "Content-Type": "application/json"},
+            json=payload,
+            timeout=(10, 60),
+        )
+        if response.status_code == 404:
+            raise RAGServiceError(
+                f"Azure AI Search resource or index was not found: {AZURE_SEARCH_INDEX_NAME}."
+            )
+        response.raise_for_status()
+        return response.json() if response.content else {}
+    except RAGServiceError:
+        raise
+    except requests.ConnectionError as error:
+        raise RAGServiceError("Cannot connect to the configured Azure AI Search endpoint.") from error
+    except requests.Timeout as error:
+        raise RAGServiceError("Azure AI Search did not respond before the request timed out.") from error
+    except requests.HTTPError as error:
+        if error.response is not None:
+            detail = error.response.text[:500] or error.response.reason
+            status = error.response.status_code
+        else:
+            detail = str(error)
+            status = "unknown"
+        raise RAGServiceError(f"Azure AI Search returned HTTP {status}: {detail}") from error
+    except (ValueError, requests.RequestException) as error:
+        raise RAGServiceError(f"Could not read Azure AI Search response: {error}") from error
+
+
+def _azure_index_route(suffix: str = "") -> str:
+    return f"indexes('{AZURE_SEARCH_INDEX_NAME}'){suffix}"
+
+
+def _azure_search_count() -> int:
+    result = _azure_search_request(
+        "POST",
+        f"{_azure_index_route()}/docs/search",
+        {"search": "*", "top": 0, "count": True},
     )
-    vectors = result.get("embeddings")
-    if not isinstance(vectors, list) or len(vectors) != len(texts):
-        raise RAGServiceError("Ollama returned an unexpected embeddings response.")
-    return vectors
+    return int(result.get("@odata.count", 0))
 
 
-def index_documents() -> dict[str, Any]:
-    """Rebuild the local vector store from manifest sources marked for indexing."""
-    manifest = _load_manifest()
-    source_entries = [item for item in manifest.get("sources", []) if item.get("index") is True]
+def _azure_index_documents(manifest: dict[str, Any]) -> dict[str, Any]:
+    sources = manifest.get("sources", [])
+    source_entries = [
+        item for item in sources
+        if item.get("index") is True or item.get("source_type") == "generated_project_data"
+    ]
     if not source_entries:
-        raise RAGServiceError("No sources are marked for indexing in sources.json.")
+        raise RAGServiceError("No sources are available to index in sources.json.")
 
-    documents: list[tuple[dict[str, Any], str, str]] = []
+    records: list[dict[str, Any]] = []
+    indexed_sources: set[str] = set()
     for entry in source_entries:
         source_path = _resolve_source_path(str(entry.get("path", "")))
         if not source_path.is_file():
             raise RAGServiceError(f"Configured RAG source does not exist: {source_path}")
-        text = _read_source(source_path)
-        if text.strip():
-            documents.append((entry, source_path.relative_to(PROJECT_DIR).as_posix(), text))
+        relative_path = source_path.relative_to(PROJECT_DIR).as_posix()
+        source_id = str(entry.get("id", "project-source"))
+        if entry.get("source_type") == "generated_project_data":
+            source_start = len(records)
+            with source_path.open("r", encoding="utf-8-sig", newline="") as handle:
+                rows = csv.DictReader(handle)
+                for position, row in enumerate(rows):
+                    region = str(row.get("denominazione_regione", "")).strip()
+                    if not region:
+                        continue
+                    content = f"Region: {region}. " + "; ".join(
+                        f"{key}={value}" for key, value in row.items() if value
+                    )
+                    records.append(
+                        {
+                            "chunk_id": hashlib.sha256(
+                                f"{source_id}:{position}:{content}".encode("utf-8")
+                            ).hexdigest(),
+                            "source_id": source_id,
+                            "title": str(entry.get("title", relative_path)),
+                            "source_path": relative_path,
+                            "source_type": str(entry.get("source_type")),
+                            "language": str(entry.get("language", "en")),
+                            "data_as_of": entry.get("data_as_of"),
+                            "content": content,
+                            "region": region,
+                        }
+                    )
+            if len(records) > source_start:
+                indexed_sources.add(source_id)
+            continue
 
-    records: list[tuple[str, dict[str, Any], str, str]] = []
-    for entry, relative_path, text in documents:
-        for position, chunk in enumerate(_split_text(text)):
-            chunk_id = hashlib.sha256(
-                f"{entry['id']}:{position}:{chunk}".encode("utf-8")
-            ).hexdigest()
-            records.append((chunk_id, entry, relative_path, chunk))
+        text = _read_source(source_path)
+        chunks = _split_text(text)
+        if chunks:
+            indexed_sources.add(source_id)
+        for position, chunk in enumerate(chunks):
+            records.append(
+                {
+                    "chunk_id": hashlib.sha256(
+                        f"{source_id}:{position}:{chunk}".encode("utf-8")
+                    ).hexdigest(),
+                    "source_id": source_id,
+                    "title": str(entry.get("title", relative_path)),
+                    "source_path": relative_path,
+                    "source_type": str(entry.get("source_type", "project_documentation")),
+                    "language": str(entry.get("language", "en")),
+                    "data_as_of": entry.get("data_as_of"),
+                    "content": chunk,
+                    "region": None,
+                }
+            )
     if not records:
         raise RAGServiceError("The configured project sources did not contain indexable text.")
 
-    embedded: list[tuple[Any, ...]] = []
+    index_body = {
+        "name": AZURE_SEARCH_INDEX_NAME,
+        "fields": [
+            {"name": "chunk_id", "type": "Edm.String", "key": True, "filterable": True},
+            {"name": "source_id", "type": "Edm.String", "filterable": True},
+            {"name": "title", "type": "Edm.String", "searchable": True},
+            {"name": "source_path", "type": "Edm.String", "searchable": True},
+            {"name": "source_type", "type": "Edm.String", "filterable": True},
+            {"name": "language", "type": "Edm.String", "filterable": True},
+            {"name": "data_as_of", "type": "Edm.String", "filterable": True},
+            {"name": "content", "type": "Edm.String", "searchable": True},
+            {"name": "region", "type": "Edm.String", "searchable": True, "filterable": True},
+            {
+                "name": "embedding",
+                "type": "Collection(Edm.Single)",
+                "searchable": True,
+                "dimensions": 1536,
+                "vectorSearchProfile": "epishield-vector-profile",
+            },
+        ],
+        "vectorSearch": {
+            "algorithms": [{"name": "epishield-hnsw", "kind": "hnsw"}],
+            "profiles": [
+                {"name": "epishield-vector-profile", "algorithm": "epishield-hnsw"}
+            ],
+        },
+    }
+
+    # Rebuilding mirrors the local /assistant/index behavior and removes stale chunks.
+    try:
+        _azure_search_request("DELETE", _azure_index_route())
+    except RAGServiceError as error:
+        if "not found" not in str(error).lower():
+            raise
+    _azure_search_request("PUT", _azure_index_route(), index_body)
+
     for start in range(0, len(records), 16):
         batch = records[start:start + 16]
-        vectors = _embed_batch([record[3] for record in batch])
-        for (chunk_id, entry, relative_path, chunk), vector in zip(batch, vectors):
-            embedded.append(
-                (
-                    chunk_id,
-                    str(entry.get("id", "project-source")),
-                    str(entry.get("title", relative_path)),
-                    relative_path,
-                    str(entry.get("source_type", "project_documentation")),
-                    str(entry.get("language", "en")),
-                    entry.get("data_as_of"),
-                    chunk,
-                    json.dumps(vector, separators=(",", ":")),
-                )
+        vectors = _embed_batch([record["content"] for record in batch])
+        actions = [
+            {"@search.action": "upload", **record, "embedding": vector}
+            for record, vector in zip(batch, vectors)
+        ]
+        for action_start in range(0, len(actions), 100):
+            _azure_search_request(
+                "POST",
+                f"{_azure_index_route()}/docs/search.index",
+                {"value": actions[action_start:action_start + 100]},
             )
-
-    with _store_connection() as connection:
-        connection.execute("DELETE FROM rag_chunks")
-        connection.executemany(
-            """
-            INSERT INTO rag_chunks (
-                chunk_id, source_id, title, source_path, source_type,
-                language, data_as_of, chunk_text, embedding_json
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            embedded,
-        )
     return {
         "status": "success",
-        "indexed_sources": len(documents),
-        "indexed_chunks": len(embedded),
-        "embedding_model": OLLAMA_EMBEDDING_MODEL,
-        "store_path": str(STORE_PATH),
-        "sources": [{"title": entry.get("title"), "path": path} for entry, path, _ in documents],
+        "provider": "azure",
+        "indexed_sources": len(indexed_sources),
+        "indexed_chunks": len(records),
+        "embedding_model": AZURE_EMBEDDING_DEPLOYMENT,
+        "store": f"Azure AI Search/{AZURE_SEARCH_INDEX_NAME}",
+        "sources": [
+            {"title": item.get("title"), "path": item.get("path")}
+            for item in source_entries
+        ],
     }
 
 
-def _cosine_similarity(left: list[float], right: list[float]) -> float:
-    if len(left) != len(right) or not left:
-        return -1.0
-    dot = sum(a * b for a, b in zip(left, right))
-    left_norm = sum(value * value for value in left) ** 0.5
-    right_norm = sum(value * value for value in right) ** 0.5
-    if not left_norm or not right_norm:
-        return -1.0
-    return dot / (left_norm * right_norm)
+def _embed_batch(texts: list[str]) -> list[list[float]]:
+    result = _azure_openai_post(
+        "embeddings",
+        {"model": AZURE_EMBEDDING_DEPLOYMENT, "input": texts, "dimensions": 1536},
+    )
+    items = result.get("data")
+    if not isinstance(items, list) or len(items) != len(texts):
+        raise RAGServiceError("Azure OpenAI returned an unexpected embeddings response.")
+    return [item["embedding"] for item in items]
+
+
+def index_documents() -> dict[str, Any]:
+    """Rebuild the Azure AI Search index from manifest sources."""
+    manifest = _load_manifest()
+    return _azure_index_documents(manifest)
+
+
+_ITALIAN_REGIONS = {
+    "Valle d'Aosta", "Piemonte", "Lombardia", "Trentino-Alto Adige", "Veneto",
+    "Friuli Venezia Giulia", "Liguria", "Emilia-Romagna", "Toscana", "Umbria",
+    "Marche", "Lazio", "Abruzzo", "Molise", "Campania", "Puglia",
+    "Basilicata", "Calabria", "Sicilia", "Sardegna", "Bolzano", "Trento",
+}
+
+
+def _retrieve_azure(question: str) -> list[dict[str, Any]]:
+    query_vector = _embed_batch([question])[0]
+    result = _azure_search_request(
+        "POST",
+        f"{_azure_index_route()}/docs/search.post.search",
+        {
+            "search": question,
+            "searchFields": "title,content,region",
+            "vectorQueries": [
+                {"kind": "vector", "vector": query_vector, "fields": "embedding", "k": RAG_TOP_K}
+            ],
+            "top": RAG_TOP_K,
+            "select": "chunk_id,source_id,title,source_path,source_type,language,data_as_of,content,region",
+        },
+    )
+    matches = [
+        {
+            "score": float(item.get("@search.score", 0.0)),
+            "source_id": item.get("source_id", ""),
+            "title": item.get("title", ""),
+            "source_path": item.get("source_path", ""),
+            "source_type": item.get("source_type", ""),
+            "language": item.get("language", "en"),
+            "data_as_of": item.get("data_as_of"),
+            "text": item.get("content", ""),
+        }
+        for item in result.get("value", [])
+    ]
+
+    requested = _requested_regions(question, _ITALIAN_REGIONS)
+    for region in requested:
+        safe_region = region.replace("'", "''")
+        rows = _azure_search_request(
+            "POST",
+            f"{_azure_index_route()}/docs/search.post.search",
+            {
+                "search": "*",
+                "filter": f"region eq '{safe_region}'",
+                "top": 100,
+                "select": "chunk_id,source_id,title,source_path,source_type,language,data_as_of,content,region",
+            },
+        )
+        for item in rows.get("value", []):
+            matches.append(
+                {
+                    "score": 1.0,
+                    "source_id": item.get("source_id", ""),
+                    "title": item.get("title", ""),
+                    "source_path": item.get("source_path", ""),
+                    "source_type": item.get("source_type", ""),
+                    "language": item.get("language", "en"),
+                    "data_as_of": item.get("data_as_of"),
+                    "text": item.get("content", ""),
+                }
+            )
+    return matches
 
 
 def _retrieve(question: str) -> list[dict[str, Any]]:
-    query_vector = _embed_batch([question])[0]
-    with _store_connection() as connection:
-        rows = connection.execute("SELECT * FROM rag_chunks").fetchall()
-    ranked = sorted(
-        ((_cosine_similarity(query_vector, json.loads(row["embedding_json"])), row) for row in rows),
-        key=lambda item: item[0],
-        reverse=True,
-    )[:RAG_TOP_K]
-    return [
-        {
-            "score": score,
-            "source_id": row["source_id"],
-            "title": row["title"],
-            "source_path": row["source_path"],
-            "source_type": row["source_type"],
-            "language": row["language"],
-            "data_as_of": row["data_as_of"],
-            "text": row["chunk_text"],
-        }
-        for score, row in ranked
-    ]
+    return _retrieve_azure(question)
 
 
 _REGION_ALIASES = {
@@ -290,73 +435,21 @@ def _requested_regions(question: str, available: set[str]) -> set[str]:
     return requested
 
 
-def _retrieve_structured_region_data(question: str) -> list[dict[str, Any]]:
-    """Read exact, dated regional output rows when the user names a region."""
-    manifest = _load_manifest()
-    data_sources = [
-        item for item in manifest.get("sources", [])
-        if item.get("source_type") == "generated_project_data"
-    ]
-    region_names: set[str] = set()
-    for item in data_sources:
-        if item.get("id") != "risk-score-output":
-            continue
-        source_path = _resolve_source_path(str(item.get("path", "")))
-        if source_path.is_file():
-            with source_path.open("r", encoding="utf-8-sig", newline="") as handle:
-                region_names = {
-                    row.get("denominazione_regione", "").strip()
-                    for row in csv.DictReader(handle)
-                    if row.get("denominazione_regione", "").strip()
-                }
-    requested = _requested_regions(question, region_names)
-    if not requested:
-        return []
-
-    structured: list[dict[str, Any]] = []
-    for item in data_sources:
-        source_path = _resolve_source_path(str(item.get("path", "")))
-        if not source_path.is_file():
-            continue
-        with source_path.open("r", encoding="utf-8-sig", newline="") as handle:
-            rows = csv.DictReader(handle)
-            for row in rows:
-                region = row.get("denominazione_regione", "").strip()
-                if region not in requested:
-                    continue
-                values = "; ".join(f"{key}={value}" for key, value in row.items() if value)
-                structured.append(
-                    {
-                        "score": 1.0,
-                        "source_id": str(item.get("id", "project-output")),
-                        "title": str(item.get("title", source_path.name)),
-                        "source_path": source_path.relative_to(PROJECT_DIR).as_posix(),
-                        "source_type": str(item.get("source_type", "generated_project_data")),
-                        "language": str(item.get("language", "en")),
-                        "data_as_of": item.get("data_as_of"),
-                        "text": f"Region: {region}. Exact output row: {values}",
-                    }
-                )
-    return structured
-
-
 def answer_question(question: str, history: list[dict[str, str]] | None = None) -> dict[str, Any]:
     """Retrieve project passages and generate a cited English answer."""
     question = question.strip()
     if not question:
         raise RAGServiceError("Question cannot be empty.")
-    with _store_connection() as connection:
-        chunk_count = connection.execute("SELECT COUNT(*) FROM rag_chunks").fetchone()[0]
+    chunk_count = _azure_search_count()
     if chunk_count == 0:
         raise RAGServiceError("RAG index is empty. Call POST /assistant/index before asking questions.")
 
     matches = _retrieve(question)
-    matches.extend(_retrieve_structured_region_data(question))
     if not matches:
         return {
             "answer": "I could not find relevant information in the indexed EpiShield project sources.",
             "sources": [],
-            "model": OLLAMA_CHAT_MODEL,
+            "model": AZURE_CHAT_DEPLOYMENT,
         }
 
     source_labels: dict[tuple[str, str], str] = {}
@@ -398,16 +491,19 @@ def answer_question(question: str, history: list[dict[str, str]] | None = None) 
             "content": f"Retrieved project sources:\n\n{source_context}\n\nUser question: {question}",
         }
     )
-    result = _ollama_post(
-        "/api/chat",
+    result = _azure_openai_post(
+        "chat/completions",
         {
-            "model": OLLAMA_CHAT_MODEL,
+            "model": AZURE_CHAT_DEPLOYMENT,
             "messages": messages,
-            "think": False,
+            "max_completion_tokens": 700,
             "stream": False,
-            "options": {"temperature": 0.2},
         },
     )
+    answer = (
+        result.get("choices", [{}])[0].get("message", {}).get("content", "").strip()
+    )
+    model_name = AZURE_CHAT_DEPLOYMENT
 
     source_payload = []
     for (source_id, source_path), label in source_labels.items():
@@ -426,24 +522,21 @@ def answer_question(question: str, history: list[dict[str, str]] | None = None) 
             }
         )
     return {
-        "answer": result.get("message", {}).get("content", "").strip(),
+        "answer": answer,
         "sources": source_payload,
-        "model": OLLAMA_CHAT_MODEL,
+        "model": model_name,
     }
 
 
 def get_status() -> dict[str, Any]:
-    with _store_connection() as connection:
-        chunks = connection.execute("SELECT COUNT(*) FROM rag_chunks").fetchone()[0]
-        sources = connection.execute(
-            "SELECT COUNT(DISTINCT source_id) FROM rag_chunks"
-        ).fetchone()[0]
+    chunks = _azure_search_count() if AZURE_SEARCH_ENDPOINT and AZURE_SEARCH_API_KEY else 0
     return {
         "status": "ready" if chunks else "not_indexed",
-        "provider": "ollama",
-        "ollama_base_url": OLLAMA_BASE_URL,
-        "chat_model": OLLAMA_CHAT_MODEL,
-        "embedding_model": OLLAMA_EMBEDDING_MODEL,
-        "indexed_sources": sources,
+        "provider": "azure",
+        "chat_model": AZURE_CHAT_DEPLOYMENT,
+        "embedding_model": AZURE_EMBEDDING_DEPLOYMENT,
+        "search_service": AZURE_SEARCH_ENDPOINT or None,
+        "search_index": AZURE_SEARCH_INDEX_NAME,
+        "indexed_sources": None,
         "indexed_chunks": chunks,
     }

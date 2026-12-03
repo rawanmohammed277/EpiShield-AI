@@ -21,14 +21,17 @@ The interface can also be hosted separately. Add `?api=http://127.0.0.1:8000` to
 
 The current backend permits one successful pipeline run per database. Use a fresh empty test database before running the pipeline again.
 
-## Local RAG assistant backend
+## RAG assistant backend
 
-The assistant backend uses Ollama locally; it does not require a cloud API key. Install Ollama, then download the chat and multilingual embedding models:
+The assistant uses Azure for embeddings, retrieval, and answer generation. Azure settings have been added to the local `.env` file and the `.env.example` template; `.env` is ignored by Git. Set `AZURE_OPENAI_API_KEY` to the Foundry resource key and `AZURE_SEARCH_API_KEY` to an Azure AI Search admin key. Keep both keys in `.env` and never commit them. The configured Foundry resource endpoint is `https://epishield-resource.services.ai.azure.com/openai/v1`; the configured Search endpoint is `https://epishield-rag-faris-2026.search.windows.net`.
 
-    ollama pull qwen3:8b
-    ollama pull embeddinggemma-2:270m
+The model deployments use Global Standard pay-as-you-go. Azure AI Search is on the Free tier. Model inference and embedding usage are billed by tokens; the Search service has no monthly charge on this tier. Indexing the corpus uses embedding tokens. The configured deployments are `gpt-4.1-mini` for answers and `text-embedding-3-small` for embeddings.
 
-Merge the local RAG settings from .env.example into the existing project .env if you need to customize them; preserve the database settings already there. Keep .env private. Start Ollama, then start the FastAPI backend as described above.
+Start the FastAPI backend as described above, then build the cloud index once after adding the keys:
+
+    Invoke-RestMethod -Method Post http://127.0.0.1:8000/assistant/index
+
+Check the index with `GET http://127.0.0.1:8000/assistant/status`. Repeat the index request when curated source files change.
 
 The UI can check GET /assistant/status, build or refresh the index with POST /assistant/index, and submit questions to POST /assistant using this JSON body:
 
@@ -37,7 +40,7 @@ The UI can check GET /assistant/status, build or refresh the index with POST /as
       "history": []
     }
 
-The assistant returns an English answer and a sources array containing repository paths, titles, and any source data date. The initial corpus is configured in Src/RAG/knowledge_base/sources.json; structured forecast and risk output files are deliberately excluded from the text index because their dated values should be queried as data. The local vector index is stored under Src/RAG/storage/ and is excluded from Git.
+The assistant returns an English answer and a sources array containing repository paths, titles, and any source data date. The initial corpus is configured in Src/RAG/knowledge_base/sources.json; dated forecast, risk, and allocation output rows are indexed into Azure AI Search for exact regional retrieval.
 
 ## Model result APIs
 

@@ -1,36 +1,37 @@
 # RAG Assistant Backend
 
-The RAG service runs locally through Ollama and is exposed by the existing FastAPI application. It answers in English and returns repository citations with each answer. It does not change or serve the frontend.
+The RAG service is exposed by the existing FastAPI application. It answers in English and returns repository citations with each answer. It does not change or serve the frontend. Embeddings, vector search, and answer generation all use Azure.
 
-## Local models
+## Azure cloud RAG
 
-Default model settings are:
+The project `.env` already contains the non-secret Azure RAG settings. Fill in `AZURE_OPENAI_API_KEY` with the Foundry resource key and `AZURE_SEARCH_API_KEY` with the Search admin key. The same values appear in `.env.example`; keep `.env` private because it is ignored by Git. The Azure mode uses:
 
-- Chat: qwen3:8b
-- Embeddings: embeddinggemma-2:270m
-- Ollama base URL: http://127.0.0.1:11434
+- Azure OpenAI v1 at `https://epishield-resource.services.ai.azure.com/openai/v1` for `text-embedding-3-small` embeddings and `gpt-4.1-mini` answers.
+- Azure AI Search for vector and hybrid retrieval, including the generated regional CSV rows.
+- The Azure AI Search Free tier for development. Free-tier capacity is limited and can be reclaimed after inactivity. A paid Search tier has an hourly service charge, so do not upgrade if the requirement is zero idle cost.
+- Standard/pay-as-you-go model deployments. These are billed for inference tokens; avoid Provisioned/PTU deployments, which reserve paid capacity.
 
-These can be overridden in the project-root .env. No API key is used. Keep the SQLite vector store under Src/RAG/storage/; Git ignores this directory.
+Azure resources are created. Start the backend and call `POST /assistant/index` once to upload the curated repository corpus and dated regional rows to Azure AI Search. Repeat indexing when those local project sources change. `GET /assistant/status` reports whether the cloud index contains documents.
 
 ## API contract
 
 ### GET /assistant/status
 
-Returns whether a vector index exists and the configured local models:
+Returns whether the Azure vector index exists and the configured deployments.
 
     {
       "status": "not_indexed",
-      "provider": "ollama",
-      "ollama_base_url": "http://127.0.0.1:11434",
-      "chat_model": "qwen3:8b",
-      "embedding_model": "embeddinggemma-2:270m",
+      "provider": "azure",
+      "chat_model": "gpt-4.1-mini",
+      "embedding_model": "text-embedding-3-small",
+      "search_index": "epishield-rag",
       "indexed_sources": 0,
       "indexed_chunks": 0
     }
 
 ### POST /assistant/index
 
-Reads sources marked with index=true in knowledge_base/sources.json, chunks and embeds them, then rebuilds the local SQLite index. It accepts no request body. Call this after adding or changing corpus documents.
+Reads sources marked with index=true in knowledge_base/sources.json, chunks and embeds them, then rebuilds the configured Azure AI Search index. Dated generated regional rows are also uploaded for exact regional retrieval. It accepts no request body. Call this after adding or changing corpus documents.
 
 ### POST /assistant
 
@@ -60,10 +61,10 @@ Response:
           "score": 0.78
         }
       ],
-      "model": "qwen3:8b"
+      "model": "gpt-4.1-mini"
     }
 
-An empty index or unavailable Ollama produces HTTP 503 with a diagnostic detail. Invalid request fields produce HTTP 422.
+An empty index or unavailable Azure service produces HTTP 503 with a diagnostic detail. Invalid request fields produce HTTP 422.
 
 ## Source handling
 
