@@ -11,9 +11,8 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 DATA_PATH = (
     BASE_DIR
     / "Src"
-    / "Data Engineering"
-    / "Data_Cleaning"
-    / "output"
+    / "Feature Engineering"
+    / "outputs"
     / "feature_engineered_dataset.csv"
 )
 
@@ -231,6 +230,70 @@ status_columns = [
 ] + available_metrics
 
 latest_status = latest_status[status_columns]
+
+# ==========================================
+# Add Population-Based Risk Indicators
+# ==========================================
+
+POPULATION_PATH = (
+    BASE_DIR
+    / "Src"
+    / "Processed Data"
+    / "population_clean.csv"
+)
+
+if not POPULATION_PATH.exists():
+    raise FileNotFoundError(
+        f"Population dataset not found: {POPULATION_PATH}"
+    )
+
+population_df = pd.read_csv(POPULATION_PATH)
+
+# Calculate total population for each region
+regional_population = (
+    population_df
+    .groupby("denominazione_regione", as_index=False)
+    ["totale_generale"]
+    .sum()
+    .rename(columns={"totale_generale": "population"})
+)
+
+# Merge population with latest regional status
+latest_status = latest_status.merge(
+    regional_population,
+    on="denominazione_regione",
+    how="left",
+    validate="one_to_one"
+)
+
+# Calculate indicators per 100,000 inhabitants
+if latest_status["population"].isna().any():
+    missing_regions = latest_status.loc[
+        latest_status["population"].isna(),
+        "denominazione_regione"
+    ].tolist()
+
+    raise ValueError(
+        f"Population missing for regions: {missing_regions}"
+    )
+
+if (latest_status["population"] <= 0).any():
+    raise ValueError("Invalid regional population values.")
+
+for source, target in [
+    ("cases_today", "cases_per_100k"),
+    ("rolling_mean_7", "rolling_mean_7_per_100k"),
+    ("hospitalized", "hospitalized_per_100k"),
+    ("icu", "icu_per_100k")
+]:
+    if source in latest_status.columns:
+        latest_status[target] = (
+            pd.to_numeric(latest_status[source], errors="coerce")
+            / latest_status["population"]
+            * 100000
+        )
+
+print("\nPopulation-based indicators calculated successfully.")
 
 print(latest_status.to_string(index=False))
 

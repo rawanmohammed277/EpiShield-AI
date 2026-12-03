@@ -1,22 +1,22 @@
 ﻿rank,date,denominazione_regione,risk_score,risk_level
-1,2025-01-01,Toscana,84.76,High
-2,2025-01-01,Friuli Venezia Giulia,74.76,Moderate
-3,2025-01-01,Abruzzo,72.38,Moderate
-4,2025-01-01,Veneto,69.29,Moderate
-5,2025-01-01,Bolzano,69.05,Moderate
-6,2025-01-01,Lombardia,63.1,Moderate
-7,2025-01-01,Puglia,62.38,Moderate
-8,2025-01-01,Marche,60.95,Moderate
-9,2025-01-01,Calabria,60.24,Moderate
-10,2025-01-01,Lazio,57.62,Moderate
-11,2025-01-01,Sicilia,53.45,Moderate
-12,2025-01-01,Trento,50.24,Moderate
-13,2025-01-01,Campania,49.52,Low
-14,2025-01-01,Emilia-Romagna,48.81,Low
-15,2025-01-01,Liguria,45.48,Low
-16,2025-01-01,Piemonte,43.57,Low
-17,2025-01-01,Basilicata,30.95,Low
-18,2025-01-01,Valle d'Aosta,27.74,Low
-19,2025-01-01,Sardegna,27.62,Low
-20,2025-01-01,Umbria,25.71,Low
-21,2025-01-01,Molise,22.38,Low
+1,2025-01-08,Emilia-Romagna,86.9,High
+2,2025-01-08,Toscana,84.05,High
+3,2025-01-08,Veneto,83.57,High
+4,2025-01-08,Friuli Venezia Giulia,81.43,High
+5,2025-01-08,Abruzzo,75.48,High
+6,2025-01-08,Lombardia,66.9,Moderate
+7,2025-01-08,Bolzano,65.48,Moderate
+8,2025-01-08,Sardegna,62.86,Moderate
+9,2025-01-08,Campania,57.62,Moderate
+10,2025-01-08,Liguria,48.57,Low
+11,2025-01-08,Marche,48.33,Low
+12,2025-01-08,Puglia,47.62,Low
+13,2025-01-08,Trento,43.57,Low
+14,2025-01-08,Umbria,43.57,Low
+15,2025-01-08,Piemonte,43.1,Low
+16,2025-01-08,Sicilia,40.95,Low
+17,2025-01-08,Calabria,34.76,Low
+18,2025-01-08,Lazio,29.52,Low
+19,2025-01-08,Valle d'Aosta,18.57,Low
+20,2025-01-08,Basilicata,18.57,Low
+21,2025-01-08,Molise,18.57,Low

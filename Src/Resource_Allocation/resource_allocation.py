@@ -20,6 +20,7 @@ import pandas as pd
 BASE_DIR = Path(__file__).resolve().parents[2]
 PROCESSED_DIR = BASE_DIR / "Src" / "Processed Data"
 FORECAST_PATH = BASE_DIR / "Src" / "Forecasting" / "outputs" / "next_day_forecast_by_region.csv"
+RISK_PATH = BASE_DIR / "Src" / "Risk_Audit" / "outputs" / "regional_risk_scores.csv"
 REGIONAL_DATA_PATH = PROCESSED_DIR / "model_regional_daily.csv"
 POPULATION_PATH = PROCESSED_DIR / "population_clean.csv"
 OUTPUT_DIR = BASE_DIR / "Src" / "Resource_Allocation" / "outputs"
@@ -94,7 +95,7 @@ def allocate_integer(total, weights):
 def load_and_prepare_data():
 
     # Check required input files.
-    for path in [FORECAST_PATH, REGIONAL_DATA_PATH, POPULATION_PATH]:
+    for path in [FORECAST_PATH, RISK_PATH, REGIONAL_DATA_PATH, POPULATION_PATH]:
         if not path.exists():
             raise FileNotFoundError(
                 f"Required input file not found: {path}"
@@ -102,8 +103,28 @@ def load_and_prepare_data():
 
     # Load datasets.
     forecast = pd.read_csv(FORECAST_PATH)
+    risk = pd.read_csv(RISK_PATH)
     daily = pd.read_csv(REGIONAL_DATA_PATH)
     population = pd.read_csv(POPULATION_PATH)
+    required_risk_columns = {
+        "date",
+        "denominazione_regione",
+        "risk_score",
+        "risk_level",
+    }
+
+    missing_risk_columns = required_risk_columns - set(risk.columns)
+
+    if missing_risk_columns:
+        raise ValueError(
+            f"Risk file is missing columns: {sorted(missing_risk_columns)}"
+        )
+
+    risk["date"] = pd.to_datetime(risk["date"], errors="coerce")
+
+    if risk["date"].isna().any():
+        raise ValueError("Risk file contains invalid dates.")
+    
 
     # -------------------------
     # Validate forecast columns
@@ -266,7 +287,35 @@ def load_and_prepare_data():
     ]].copy().rename(
         columns={"date": "latest_observed_date"}
     )
+    # Merge latest risk assessment results.
+    risk_latest_date = risk["date"].max()
 
+    if risk_latest_date != latest_date:
+        raise ValueError(
+            f"Risk date ({risk_latest_date.date()}) does not match "
+            f"latest regional data date ({latest_date.date()})."
+        )
+
+    if risk.duplicated(["denominazione_regione", "date"]).any():
+        raise ValueError("Risk file contains duplicate region-date records.")
+
+    risk_latest = risk[
+        risk["date"] == latest_date
+    ][["denominazione_regione", "risk_score", "risk_level"]]
+
+    indicators = indicators.merge(
+        risk_latest,
+        on="denominazione_regione",
+        how="left",
+        validate="one_to_one"
+    )
+
+    if indicators["risk_score"].isna().any():
+        missing_regions = indicators.loc[
+            indicators["risk_score"].isna(),
+            "denominazione_regione"
+        ].tolist()
+        raise ValueError(f"Missing risk scores for regions: {missing_regions}")
     # -------------------------
     # Merge forecast and indicators
     # -------------------------
@@ -335,6 +384,10 @@ def calculate_priority(data):
     data["forecast_score"] = (
         data["Predicted_Next_Day_Cases"].rank(pct=True)
     )
+    
+    data["risk_score_component"] = (
+        data["risk_score"].rank(pct=True)
+    )
 
     data["incidence_score"] = (
         data["new_cases_per_100k"].rank(pct=True)
@@ -354,12 +407,13 @@ def calculate_priority(data):
 
     # Weighted priority score.
     data["priority_score"] = (
-        0.35 * data["forecast_score"]
-        + 0.20 * data["incidence_score"]
-        + 0.15 * data["trend_score"]
-        + 0.15 * data["hospital_burden_score"]
-        + 0.15 * data["icu_burden_score"]
-    ) * 100
+    0.30 * data["forecast_score"]
+    + 0.25 * data["risk_score_component"]
+    + 0.15 * data["incidence_score"]
+    + 0.10 * data["trend_score"]
+    + 0.10 * data["hospital_burden_score"]
+    + 0.10 * data["icu_burden_score"]
+    ) * 100 
 
     # Assign priority levels.
     data["priority_level"] = pd.cut(
@@ -461,7 +515,9 @@ def main():
         "icu_beds_allocated",
         "ventilators_allocated",
         "medical_teams_allocated",
-        "medical_supply_kits_allocated"
+        "medical_supply_kits_allocated",
+        "risk_score",
+        "risk_level"
     ]
 
     results = data[output_columns].sort_values(
