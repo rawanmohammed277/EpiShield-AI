@@ -11,7 +11,7 @@ Start the FastAPI backend from the project root:
 uvicorn Src.Backend.app:app --reload
 ```
 
-Open `http://127.0.0.1:8000/ui/` to use the interface. It shows the latest run status, total rows read and loaded, row counts by source file and database table, the last execution time, and any failure message. While a run is active, the page checks `/pipeline/status` every two seconds. The backend API documentation is at `http://127.0.0.1:8000/docs`.
+Open `http://127.0.0.1:8000/ui/` for the project overview and `http://127.0.0.1:8000/ui/data-pipeline.html` for the data pipeline page. The pipeline page shows the latest run status, total rows read and loaded, row counts by source file and database table, the last execution time, and any failure message. While a run is active, the page checks `/pipeline/status` every two seconds. The backend API documentation is at `http://127.0.0.1:8000/docs`.
 
 ## Phase 2 dashboard
 
