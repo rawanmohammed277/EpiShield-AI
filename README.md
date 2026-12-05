@@ -15,7 +15,7 @@ Open `http://127.0.0.1:8000/ui/` for the project overview and `http://127.0.0.1:
 
 ## Phase 2 dashboard
 
-Open `http://127.0.0.1:8000/ui/dashboard.html` for the dashboard workspace. It includes an overview, regional forecasting, risk assessment with regional reference points, simulated resource allocation, and the local RAG assistant. The dashboard reads `/forecast`, `/risk`, `/allocation`, `/allocation/summary`, `/trends`, `/regions`, and `/assistant` from the same FastAPI backend. Trend history and regional locations are read from the processed project CSVs. The map uses region centroid dots and does not show administrative boundaries. Forecast, risk, and allocation values are generated project artifacts; their dates are shown in the UI, and allocation quantities are explicitly marked as simulated.
+Open `http://127.0.0.1:8000/ui/dashboard.html` for the dashboard workspace. It includes an overview, regional forecasting, risk assessment with regional reference points, simulated resource allocation, and the Azure-backed RAG assistant. The dashboard reads `/forecast`, `/risk`, `/allocation`, `/allocation/summary`, `/trends`, `/regions`, and `/assistant` from the same FastAPI backend. Trend history and regional locations are read from the processed project CSVs. The map uses region centroid dots and does not show administrative boundaries. Forecast, risk, and allocation values are generated project artifacts; their dates are shown in the UI, and allocation quantities are explicitly marked as simulated.
 
 The interface can also be hosted separately. Add `?api=http://127.0.0.1:8000` to its URL and set `FRONTEND_ORIGINS` in the backend environment to the frontend's origin so the browser's cross-origin request is allowed.
 
@@ -41,6 +41,8 @@ The UI can check GET /assistant/status, build or refresh the index with POST /as
     }
 
 The assistant returns an English answer and a sources array containing repository paths, titles, and any source data date. The initial corpus is configured in Src/RAG/knowledge_base/sources.json; dated forecast, risk, and allocation output rows are indexed into Azure AI Search for exact regional retrieval.
+
+The RAG evaluation matrix is generated with RAGAS from `Src/RAG/evaluation/evaluation_dataset.json`. See `Src/RAG/evaluation/README.md` for setup and commands; evaluation generates answers and calls Azure evaluator deployments, so it incurs token usage.
 
 ## Model result APIs
 

@@ -435,7 +435,11 @@ def _requested_regions(question: str, available: set[str]) -> set[str]:
     return requested
 
 
-def answer_question(question: str, history: list[dict[str, str]] | None = None) -> dict[str, Any]:
+def answer_question(
+    question: str,
+    history: list[dict[str, str]] | None = None,
+    retrieved_matches: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     """Retrieve project passages and generate a cited English answer."""
     question = question.strip()
     if not question:
@@ -444,7 +448,7 @@ def answer_question(question: str, history: list[dict[str, str]] | None = None) 
     if chunk_count == 0:
         raise RAGServiceError("RAG index is empty. Call POST /assistant/index before asking questions.")
 
-    matches = _retrieve(question)
+    matches = retrieved_matches if retrieved_matches is not None else _retrieve(question)
     if not matches:
         return {
             "answer": "I could not find relevant information in the indexed EpiShield project sources.",

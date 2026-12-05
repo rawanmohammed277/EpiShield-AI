@@ -1,4 +1,5 @@
 .venv/
+.venv-rag-eval/
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/

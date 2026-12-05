@@ -70,4 +70,12 @@ An empty index or unavailable Azure service produces HTTP 503 with a diagnostic 
 
 Markdown, TXT, and CSV files listed in the manifest are supported. Curated project reports are embedded in the vector store. Dated regional outputs are not embedded as free text; when a user names a region, the service reads that region's exact rows and passes them with the source date. This keeps forecast, risk, and simulated allocation figures traceable to their dated CSV outputs.
 
-The initial corpus includes project documentation and reports. Medical/public-health source links from external organizations are not fetched automatically; add reviewed files and their metadata to the manifest before indexing them.
+The initial corpus includes project documentation, reports, and dated generated regional rows uploaded to Azure AI Search. Region-specific retrieval requests exact matching rows from that cloud index. Medical/public-health source links from external organizations are not fetched automatically; add reviewed files and their metadata to the manifest before indexing them.
+
+## RAGAS evaluation matrix
+
+The evaluation set and runner are in `Src/RAG/evaluation/`. The matrix generates answers through the RAG service, then scores each answer with RAGAS `AnswerCorrectness` and `Faithfulness` by default. It also records retrieval metrics, expected sources, citations, and reviewer fields. See `Src/RAG/evaluation/README.md` for setup and execution. Evaluation uses Azure model and embedding tokens; the CSV is checkpointed after every case.
+
+## Evaluation matrix
+
+The code-based gold set, runner, metrics, and human scoring rubric are in `Src/RAG/evaluation/`. See its README for retrieval-only and optional answer-generation commands. Answer generation is opt-in because it uses Azure chat tokens.
